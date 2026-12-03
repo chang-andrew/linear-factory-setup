@@ -1,5 +1,15 @@
 # Linear + Claude Code factory
 
+> [!TIP]
+> **TL;DR: you don't need to read this.** Clone this repo, open it in Claude Code, and run:
+>
+> ```
+> /factory-setup
+> ```
+>
+> It asks which repo to set up, connects to Linear, creates the statuses, labels and routines, and gets the
+> dispatcher running. Come back here only if you want to know how it works or to do the setup by hand.
+
 You write a Linear ticket and add a label. Claude Code cloud sessions research it, write a spec, build it, open a PR
 and answer the review. Your work is approving the spec and merging the PR.
 
