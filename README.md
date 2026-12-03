@@ -34,7 +34,7 @@ self-reviews, opens a PR, and answers PR comments. Spikes stop at the written an
 - **Spikes** (`task:spike`) stop at a written answer. To build the option you pick, swap the label to `task:build`.
 
 Every stage is a skill in `.claude/skills/` that runs in a Claude Code cloud session started by a **routine**. The
-**dispatcher** (`dispatcher/dispatch.py`) is optional. It polls Linear and fires a routine only when a ticket is
+**dispatcher** (`dispatcher/dispatch.py`) starts them: it polls Linear and fires a routine only when a ticket is
 waiting, naming that ticket.
 
 ## What's here
@@ -45,12 +45,18 @@ waiting, naming that ticket.
 | `.claude/skills/factory/project.md` | Your repo: setup, gates, convention skills, research sources, PR format  | Yes: your process |
 | `.claude/skills/factory/SKILL.md`   | Shared mechanics: claiming, queues, rejections, spec and code stages     | Rarely            |
 | `.claude/skills/task*/SKILL.md`     | The `task` workflow and its two stages, `task-plan` and `task-implement` | Rarely            |
+| `.claude/skills/factory-setup/`     | `/factory-setup`: interactive setup of the factory in your repo           | No                |
 | `dispatcher/`                       | The poller that fires routines (Python 3.11+, stdlib only) and its tests | No                |
 | `.env.example`                      | Secrets and routine triggers for the dispatcher                          | Copy to `.env`    |
 
 ## Setup
 
-Copy `.claude/skills/`, `factory.toml`, `dispatcher/` and `.env.example` into your repo, then:
+**Quick way:** open this repo in Claude Code and run `/factory-setup`. It asks which repo to set up and connects to
+Linear to find or create the statuses and labels. Then it copies the files in, fills `factory.toml` and
+`project.md`, creates the routines, and gets the dispatcher running. The steps below are what it does, if you'd
+rather do them by hand.
+
+Copy `.claude/skills/` (except `factory-setup/`), `factory.toml`, `dispatcher/` and `.env.example` into your repo, then:
 
 1. **Linear.**
    - Make your team's statuses match `[statuses]` in `factory.toml`: Todo → Speccing → Review Spec → Spec complete →
@@ -69,7 +75,7 @@ Copy `.claude/skills/`, `factory.toml`, `dispatcher/` and `.env.example` into yo
    Give each one your repo, the environment and the Linear connector. Then for each: Edit → Add trigger → **API** →
    Generate token, and put the `trig_…` ID and the token in `.env`.
 
-5. **Run the dispatcher** (or skip it and keep each routine on an hourly schedule):
+5. **Run the dispatcher**, somewhere it stays up (a launchd or systemd service, or a server):
 
    ```bash
    python3 dispatcher/dispatch.py run --once --dry-run   # what one poll would do
@@ -77,8 +83,8 @@ Copy `.claude/skills/`, `factory.toml`, `dispatcher/` and `.env.example` into yo
    python3 dispatcher/dispatch.py fire --stage task-plan --ticket ENG-12   # one run now
    ```
 
-   With the dispatcher running, remove each routine's schedule, or slow it to a sweep every few hours: a stage
-   reports stalled runs only when it runs. Don't _pause_ a routine, because a paused routine refuses API fires too.
+   Keep each routine on a slow sweep (every few hours) rather than no schedule: a stage reports stalled runs only
+   when it runs. Don't _pause_ a routine, because a paused routine refuses API fires too.
 
 6. **Hand over a ticket.** Write it as you would for a person, add `task:build`, and move it to Todo.
 
