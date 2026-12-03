@@ -1,0 +1,54 @@
+# The factory's Linear structure. The agents (via .claude/skills/factory) and the dispatcher both read this file.
+# Nothing here is secret: secrets and routine triggers go in .env (see .env.example).
+
+[linear]
+team = "ENG"            # team KEY (the prefix of ticket IDs, e.g. ENG-123)
+owner = "Your Name"     # the person whose Linear account the agents act through, and who reviews; prose only
+
+# Status names, exactly as they appear in your team's workflow. Agents filter and set statuses by name.
+[statuses]
+backlog = "Backlog"
+todo = "Todo"
+speccing = "Speccing"              # task-plan claims by moving here
+review_spec = "Review Spec"        # spec waiting for the owner
+spec_complete = "Spec complete"    # owner approved the spec; task-implement picks up from here
+implementing = "Implementing"      # task-implement claims by moving here
+review_code = "Review Code"        # PR waiting for the owner
+merged = "Merged"
+done = "Done"
+canceled = "Canceled"
+
+# Kind labels: one single-select label group named "task" with these labels. Use the label IDs, not names
+# (names can clash across teams). Find an ID in Linear: Settings > Labels > ... > Copy ID.
+[kinds]
+build = "<task:build label ID>"    # research, a spec, then a PR
+spike = "<task:spike label ID>"    # research only: the written answer is the deliverable
+
+# Review queues the owner works through. A queue's count is its tickets plus those in flight toward it.
+# A stage that feeds a full queue skips its run.
+[[queues]]
+state = "Review Spec"
+in_flight_state = "Speccing"
+cap = 15
+kinds = ["build", "spike"]
+
+[[queues]]
+state = "Review Code"
+in_flight_state = "Implementing"
+cap = 15
+kinds = ["build"]
+
+# Stages: one skill and one Claude Code routine each. The routine's trigger ID and token go in .env as
+# FACTORY_TRIGGER_<NAME> / FACTORY_TOKEN_<NAME> (name upper-cased, dashes to underscores).
+[[stages]]
+name = "task-plan"
+pickup_state = "Todo"
+kinds = ["build", "spike"]
+queue = "Review Spec"
+# project = "..."   # optional: only pick up tickets in this Linear project
+
+[[stages]]
+name = "task-implement"
+pickup_state = "Spec complete"
+kinds = ["build"]
+queue = "Review Code"
